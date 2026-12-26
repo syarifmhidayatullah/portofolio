@@ -72,7 +72,7 @@ make dev
 CGO_ENABLED=0 go run ./cmd/api
 ```
 
-> Styling pakai **CSS variables / design tokens** (neo-brutalist), bukan Tailwind. Token publik di `partials/head.html` (dark default + `[data-theme="light"]`), token admin (selalu dark) di `partials/admin_head.html`. Tidak butuh Node.js atau build step. Font: Bricolage Grotesque (display), Space Grotesk (body), IBM Plex Mono (mono).
+> Styling pakai **CSS variables / design tokens** (neo-brutalist), bukan Tailwind. Token publik di `partials/head.html` (dark default + `[data-theme="light"]`), token admin (selalu dark) di `partials/admin_head.html`. Tidak butuh Node.js atau build step. Font: Bricolage Grotesque (display), Inter (body publik), Space Grotesk (body admin), IBM Plex Mono (mono).
 
 ## Routes
 

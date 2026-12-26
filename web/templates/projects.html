@@ -27,7 +27,7 @@
       </div>
       {{end}}
 
-      <div class="pj-grid pp-grid">
+      <div class="pj-grid pp-grid pj-lead" :class="{ 'pj-lead': !filter }">
         {{range .projects}}
         <article class="pj-card" data-tech="{{joinStrings .TechStack ","}}"
           x-show="!filter || $el.dataset.tech.split(',').includes(filter)">
