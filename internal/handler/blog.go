@@ -19,12 +19,13 @@ func NewBlogHandler(postSvc service.PostService) *BlogHandler {
 func (h *BlogHandler) List(c *gin.Context) {
 	posts, err := h.postSvc.GetAll(true)
 	if err != nil {
-		c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": err.Error()})
+		serverError(c, err)
 		return
 	}
 
 	c.HTML(http.StatusOK, "blog_list.html", gin.H{
-		"title":         "Blog",
+		"title":         "Writing",
+		"path":          "/blog",
 		"activeNav":     "blog",
 		"ogDescription": "Thoughts on software engineering, architecture, and the craft of building things.",
 		"posts":         posts,
@@ -35,7 +36,7 @@ func (h *BlogHandler) Detail(c *gin.Context) {
 	slug := c.Param("slug")
 	post, renderedHTML, err := h.postSvc.GetBySlug(slug)
 	if err != nil {
-		c.HTML(http.StatusNotFound, "error.html", gin.H{"error": "Post not found"})
+		NotFound(c)
 		return
 	}
 
@@ -64,6 +65,7 @@ func (h *BlogHandler) Detail(c *gin.Context) {
 
 	c.HTML(http.StatusOK, "blog_detail.html", gin.H{
 		"title":         post.Title,
+		"path":          "/blog/" + post.Slug,
 		"activeNav":     "blog",
 		"ogType":        "article",
 		"ogDescription": post.Excerpt,

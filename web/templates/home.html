@@ -160,7 +160,7 @@
           <p class="muted">Send a message, or email me directly at <a href="mailto:syarif.hidayatull4h@gmail.com">syarif.hidayatull4h@gmail.com</a>.</p>
         </div>
         <div x-data="{
-          form: { name:'', email:'', subject:'', message:'' },
+          form: { name:'', email:'', subject:'', message:'', website:'' },
           loading:false, success:false, error:'',
           async submit() {
             this.loading = true; this.error = '';
@@ -171,7 +171,7 @@
                 body:new URLSearchParams(this.form).toString()
               });
               const data = await res.json();
-              if (res.ok) { this.success = true; this.form = { name:'', email:'', subject:'', message:'' }; }
+              if (res.ok) { this.success = true; this.form = { name:'', email:'', subject:'', message:'', website:'' }; }
               else { this.error = data.error || 'Something went wrong.'; }
             } catch(e) { this.error = 'Network error. Please try again.'; }
             finally { this.loading = false; }
@@ -179,12 +179,13 @@
         }">
           <template x-if="success"><p class="cf-note cf-ok">✓ Message sent — thanks! I'll get back to you soon.</p></template>
           <form @submit.prevent="submit" x-show="!success" class="cf">
+            <div class="cf-hp" aria-hidden="true"><label>Website<input x-model="form.website" type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
             <div class="cf-row">
-              <label><span>Name</span><input x-model="form.name" type="text" required autocomplete="name"></label>
-              <label><span>Email</span><input x-model="form.email" type="email" required autocomplete="email"></label>
+              <label><span>Name</span><input x-model="form.name" type="text" required maxlength="200" autocomplete="name"></label>
+              <label><span>Email</span><input x-model="form.email" type="email" required maxlength="200" autocomplete="email"></label>
             </div>
-            <label><span>Subject <em>(optional)</em></span><input x-model="form.subject" type="text"></label>
-            <label><span>Message</span><textarea x-model="form.message" required rows="5"></textarea></label>
+            <label><span>Subject <em>(optional)</em></span><input x-model="form.subject" type="text" maxlength="200"></label>
+            <label><span>Message</span><textarea x-model="form.message" required maxlength="5000" rows="5"></textarea></label>
             <p x-show="error" class="cf-note cf-err" x-text="error" style="display:none;"></p>
             <button type="submit" class="btn btn-primary" :disabled="loading" x-text="loading ? 'Sending…' : 'Send message →'">Send message →</button>
           </form>
@@ -216,7 +217,7 @@
   </div>
   <div class="pj-body">
     <h3 class="pj-title">{{.Title}}</h3>
-    {{if .Description}}<p class="pj-desc">{{.Description}}</p>{{end}}
+    {{with leadLine .Description}}<p class="pj-desc">{{.}}</p>{{end}}
     {{if .TechStack}}<ul class="chips">{{range .TechStack}}<li>{{.}}</li>{{end}}</ul>{{end}}
     {{if or .LiveURL .GithubURL}}
     <div class="link-row">

@@ -21,7 +21,8 @@ Monolith Go dengan server-side rendering — tidak ada frontend framework terpis
 ## Project Structure
 
 ```
-cmd/server/main.go          # Entry point, router setup, DB init, admin seed
+cmd/api/main.go             # Entry point, DB init, admin seed, newRouter()
+cmd/api/main_test.go        # Test halaman publik, kontak, login (repository tiruan, tanpa DB)
 config/config.go            # Load env vars, build PostgreSQL DSN
 internal/
   model/                    # GORM models (User, Post, Project, ContactMessage)
@@ -29,7 +30,7 @@ internal/
   service/                  # Business logic (post, project, message, email)
   handler/                  # Public HTTP handlers (home, blog, project, contact)
   handler/admin/            # Admin HTTP handlers (auth, dashboard, post, project, message)
-  middleware/auth.go         # Session auth middleware
+  middleware/                # auth.go (session), ratelimit.go (batas per IP, in-memory)
 migrations/001_init.sql     # PostgreSQL DDL (referensi, AutoMigrate yang dipakai)
 web/
   templates/
@@ -68,7 +69,7 @@ cp .env.example .env
 make dev
 
 # Atau langsung
-CGO_ENABLED=0 go run ./cmd/server/main.go
+CGO_ENABLED=0 go run ./cmd/api
 ```
 
 > Styling pakai **CSS variables / design tokens** (neo-brutalist), bukan Tailwind. Token publik di `partials/head.html` (dark default + `[data-theme="light"]`), token admin (selalu dark) di `partials/admin_head.html`. Tidak butuh Node.js atau build step. Font: Bricolage Grotesque (display), Space Grotesk (body), IBM Plex Mono (mono).
@@ -110,7 +111,9 @@ CGO_ENABLED=0 go run ./cmd/server/main.go
 - Setiap file template mendefinisikan nama-nya sendiri: `{{define "home.html"}}...{{end}}`
 - Handler memanggil: `c.HTML(200, "home.html", gin.H{...})`
 - Partials diinclude via: `{{template "navbar" .}}`
-- Template function custom: `safeHTML` (untuk render HTML dari markdown) dan `joinStrings`
+- Template function custom ada di `loadTemplates()`: `safeHTML`, `joinStrings`, `bulletize`, `absURL`, `leadLine`, `restLines`
+- Baris pertama deskripsi project jadi ringkasan di kartu; sisanya muncul di "More details" pada `/projects`
+- Handler publik mengirim `path` untuk canonical + `og:url`; tanpa `ogImage`, preview memakai `/static/img/og.png`
 - **Jangan gunakan `slice` untuk membuat array di template** — Go template tidak support. Hardcode langsung atau pass dari handler.
 
 ## Model UUID

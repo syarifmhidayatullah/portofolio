@@ -2,7 +2,6 @@ package service
 
 import (
 	"errors"
-	"strings"
 
 	"github.com/syarifmhidayatullah/portfolio/internal/model"
 	"github.com/syarifmhidayatullah/portfolio/internal/repository"
@@ -36,7 +35,11 @@ func NewExperienceService(repo repository.ExperienceRepository) ExperienceServic
 }
 
 func (s *experienceService) GetAll() ([]model.Experience, error) {
-	return s.repo.FindAll()
+	experiences, err := s.repo.FindAll()
+	for i := range experiences {
+		experiences[i].TechStack = normalizeTechs(experiences[i].TechStack)
+	}
+	return experiences, err
 }
 
 func (s *experienceService) GetByID(id uint) (*model.Experience, error) {
@@ -53,7 +56,7 @@ func (s *experienceService) Create(input ExperienceInput) (*model.Experience, er
 		PeriodStart: input.PeriodStart,
 		PeriodEnd:   input.PeriodEnd,
 		Description: input.Description,
-		TechStack:   splitTechStack(input.TechStack),
+		TechStack:   parseTechStack(input.TechStack),
 		IsCurrent:   input.IsCurrent,
 		SortOrder:   input.SortOrder,
 	}
@@ -78,15 +81,4 @@ func (s *experienceService) Update(id uint, input ExperienceInput) (*model.Exper
 
 func (s *experienceService) Delete(id uint) error {
 	return s.repo.Delete(id)
-}
-
-func splitTechStack(raw string) []string {
-	var result []string
-	for _, t := range strings.Split(raw, ",") {
-		t = strings.TrimSpace(t)
-		if t != "" {
-			result = append(result, t)
-		}
-	}
-	return result
 }

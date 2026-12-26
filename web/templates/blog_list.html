@@ -2,28 +2,28 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>{{template "head" .}}</head>
-<body style="margin:0;">
+<body>
 
-<div style="background:var(--bg); color:var(--ink); font-family:var(--font-sans); min-height:100vh; transition:background .3s, color .3s;">
+<div class="page">
   {{template "navbar" .}}
 
-  <main class="bl-shell">
-    <div class="bl-head">
+  <main class="wrap">
+    <header class="page-head bl-head">
       <div>
-        <div class="bl-eyebrow">// notes &amp; experiments</div>
-        <h1 class="bl-title">The <span style="color:var(--red);">blog.</span></h1>
+        <p class="eyebrow">Notes &amp; experiments</p>
+        <h1 class="page-title">Writing<span class="accent">.</span></h1>
       </div>
-      <a class="bl-rss" href="/feed.xml" target="_blank" rel="noopener noreferrer">RSS · feed.xml</a>
-    </div>
+      <a class="bl-rss" href="/feed.xml" target="_blank" rel="noopener noreferrer">RSS feed</a>
+    </header>
 
     {{if .posts}}
     {{range $i, $p := .posts}}{{if eq $i 0}}
     <!-- featured (latest) -->
     <a class="bl-featured" href="/blog/{{$p.Slug}}">
-      <div class="bl-fc">
+      <div class="bl-fc{{if not $p.CoverImage}} no-cover{{end}}">
         <div class="bl-fc-body">
           <span class="bl-badge">Latest</span>
-          <div class="bl-fc-title">{{$p.Title}}</div>
+          <h2 class="bl-fc-title">{{$p.Title}}</h2>
           {{if $p.Excerpt}}<p class="bl-fc-excerpt">{{$p.Excerpt}}</p>{{end}}
           <div class="bl-meta">
             {{if $p.PublishedAt}}<span>{{$p.PublishedAt.Format "Jan 2006"}}</span><span>·</span>{{end}}
@@ -31,13 +31,13 @@
             {{if $p.Tags}}<span>·</span><span class="tag">#{{index $p.Tags 0}}</span>{{end}}
           </div>
         </div>
-        <div class="bl-fc-cover">{{if $p.CoverImage}}<img src="{{$p.CoverImage}}" alt="{{$p.Title}}">{{else}}cover image{{end}}</div>
+        {{if $p.CoverImage}}<div class="bl-fc-cover"><img src="{{$p.CoverImage}}" alt=""></div>{{end}}
       </div>
     </a>
     {{end}}{{end}}
 
     <!-- rest -->
-    <div class="bl-grid">
+    {{if gt (len .posts) 1}}<div class="bl-grid">
       {{range $i, $p := .posts}}{{if gt $i 0}}
       <a class="bl-card" href="/blog/{{$p.Slug}}">
         <div class="bl-card-date">{{if $p.PublishedAt}}{{$p.PublishedAt.Format "Jan 2006"}} · {{end}}{{readingTime $p.Content}} min</div>
@@ -46,7 +46,7 @@
         {{if $p.Tags}}<div class="bl-card-tag">#{{index $p.Tags 0}}</div>{{end}}
       </a>
       {{end}}{{end}}
-    </div>
+    </div>{{end}}
     {{else}}
     <div class="bl-empty">No posts yet. Check back soon.</div>
     {{end}}

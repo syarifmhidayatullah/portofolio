@@ -4,28 +4,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>404 — Syarif Hidayatullah</title>
-  <meta name="theme-color" content="#08080b" />
+  <title>{{.code}} — Syarif Hidayatullah</title>
+  <meta name="robots" content="noindex" />
+  {{template "icons"}}
+  <meta name="theme-color" content="#111110" />
   <link rel="stylesheet" href="/static/css/fonts.css" />
   <style>
     * { margin:0; padding:0; box-sizing:border-box; }
-    body { background:#08080b; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:32px; font-family:'IBM Plex Mono',monospace; }
+    body { background:#111110; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:32px; font-family:'IBM Plex Mono',monospace; }
     .er-wrap { width:100%; max-width:760px; }
-    .er-term { background:#0e0e13; border:1px solid #23232c; border-radius:14px; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,.5), 8px 8px 0 #ff4d3d; }
-    .er-bar { display:flex; align-items:center; gap:8px; padding:14px 18px; border-bottom:1px solid #1c1c24; background:#121219; }
+    .er-term { background:#181816; border:1px solid #2b2a26; border-radius:14px; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,.5); }
+    .er-bar { display:flex; align-items:center; gap:8px; padding:14px 18px; border-bottom:1px solid #2b2a26; background:#1f1f1c; }
     .er-dot { width:12px; height:12px; border-radius:50%; }
-    .er-bar .er-name { margin-left:12px; font-size:13px; color:#5a5a66; }
+    .er-bar .er-name { margin-left:12px; font-size:13px; color:#8d897f; }
     .er-body { padding:30px 28px; font-size:15px; line-height:2; color:#c4c4cc; }
-    .er-user { color:#3dffa0; } .er-colon { color:#5a5a66; } .er-path { color:#7aa0ff; }
+    .er-user { color:#3dffa0; } .er-colon { color:#8d897f; } .er-path { color:#7aa0ff; }
     .er-fail { color:#ff7a6e; word-break:break-word; }
     .er-code { font-family:'Bricolage Grotesque',sans-serif; font-size:96px; font-weight:800; line-height:1; color:#f4f4f5; margin:18px 0 6px; letter-spacing:-.03em; }
     .er-msg { color:#a6a6b2; font-size:15px; }
     .er-actions { display:flex; gap:12px; margin-top:18px; flex-wrap:wrap; }
     .er-btn { color:#f4f4f5; padding:11px 22px; border-radius:8px; font-size:14px; text-decoration:none; border:1px solid #2a2a34; }
-    .er-btn.primary { background:#ff4d3d; color:#fff; font-weight:600; border-color:#ff4d3d; }
-    .er-btn:hover { border-color:#5a5a66; }
-    .er-btn.primary:hover { background:#ff3d2b; }
-    .er-foot { text-align:center; margin-top:22px; font-size:13px; color:#5a5a66; }
+    .er-btn.primary { background:#ff7a45; color:#1a0d06; font-weight:600; border-color:#ff7a45; }
+    .er-btn:hover { border-color:#8d897f; }
+    .er-btn.primary:hover { background:#ff8f62; }
+    .er-foot { text-align:center; margin-top:22px; font-size:13px; color:#8d897f; }
     .cursor { display:inline-block; width:9px; height:18px; background:#c4c4cc; margin-left:4px; vertical-align:middle; animation:blink 1s steps(1) infinite; }
     @keyframes blink { 50% { opacity:0; } }
     @media (max-width:520px) { .er-code { font-size:68px; } .er-body { padding:24px 20px; } }
@@ -42,10 +44,10 @@
       </div>
       <div class="er-body">
         <div><span class="er-user">syarif@portfolio</span><span class="er-colon">:</span><span class="er-path">~</span><span class="er-colon">$</span> cd /the-page-you-wanted</div>
-        <div class="er-fail">bash: cd: {{if .error}}{{.error}}{{else}}/the-page-you-wanted: No such file or directory{{end}}</div>
+        <div class="er-fail">bash: cd: {{if eq .code 404}}/the-page-you-wanted: No such file or directory{{else}}/the-page-you-wanted: Input/output error{{end}}</div>
         <div style="margin-top:14px;"><span class="er-user">syarif@portfolio</span><span class="er-colon">:</span><span class="er-path">~</span><span class="er-colon">$</span> status --code</div>
-        <div class="er-code">4<span style="color:#ff4d3d;">0</span>4</div>
-        <div class="er-msg">Page not found. It may have been moved, deleted, or never existed.</div>
+        <div class="er-code">{{.code}}</div>
+        <div class="er-msg">{{.message}}</div>
         <div style="margin-top:20px;"><span class="er-user">syarif@portfolio</span><span class="er-colon">:</span><span class="er-path">~</span><span class="er-colon">$</span> ls --suggestions<span class="cursor"></span></div>
         <div class="er-actions">
           <a class="er-btn primary" href="/">cd ~/home</a>
@@ -54,7 +56,7 @@
         </div>
       </div>
     </div>
-    <div class="er-foot">© {{currentYear}} Syarif Hidayatullah — error 404</div>
+    <div class="er-foot">© {{currentYear}} Syarif Hidayatullah — error {{.code}}</div>
   </div>
 </body>
 </html>

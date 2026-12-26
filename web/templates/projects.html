@@ -2,80 +2,65 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>{{template "head" .}}</head>
-<body style="margin:0;">
+<body>
 
-<div style="background:var(--bg); color:var(--ink); font-family:var(--font-sans); min-height:100vh; transition:background .3s, color .3s;">
+<div class="page">
   {{template "navbar" .}}
 
-  <main class="pp-shell">
-    <!-- header -->
-    <div class="pp-head">
-      <div class="pp-eyebrow">// {{len .projects}} projects, all real</div>
-      <h1 class="pp-title">Things I've<br><span style="color:var(--blue);">shipped.</span></h1>
-      <p class="pp-lead">From internal dashboards to public products — a selection of things I've built from idea to production.</p>
-    </div>
+  <main class="wrap">
+    <header class="page-head">
+      <p class="eyebrow">{{len .projects}} projects</p>
+      <h1 class="page-title">Things I've <span class="accent">shipped.</span></h1>
+      <p class="page-lead">From internal dashboards to public products — a selection of things I've built from idea to production.</p>
+    </header>
 
     {{if .projects}}
-    <div x-data="{ activeFilter: '' }">
+    <div x-data="{ filter:'' }">
 
-      <!-- filter chips -->
       {{if .allTechs}}
-      <div class="pp-filters">
-        <span class="pp-chip" :class="activeFilter === '' ? 'pp-chip-on' : ''" @click="activeFilter = ''">All</span>
+      <div class="pp-filters" role="group" aria-label="Filter by technology">
+        <button type="button" class="pp-chip" :class="filter === '' && 'is-on'" :aria-pressed="filter === ''" @click="filter = ''">All</button>
         {{range .allTechs}}
-        <span class="pp-chip" :class="activeFilter === '{{.}}' ? 'pp-chip-on' : ''"
-          @click="activeFilter = activeFilter === '{{.}}' ? '' : '{{.}}'">{{.}}</span>
+        <button type="button" class="pp-chip" data-t="{{.}}" :class="filter === $el.dataset.t && 'is-on'" :aria-pressed="filter === $el.dataset.t"
+          @click="filter = filter === $el.dataset.t ? '' : $el.dataset.t">{{.}}</button>
         {{end}}
       </div>
       {{end}}
 
-      <!-- grid -->
-      <div class="pp-grid">
+      <div class="pj-grid pp-grid">
         {{range .projects}}
-        <div class="pp-card"
-          data-tech="{{joinStrings .TechStack ","}}"
-          x-show="!activeFilter || $el.dataset.tech.split(',').map(t=>t.trim()).includes(activeFilter)"
-          x-transition:enter="transition duration-200"
-          x-transition:enter-start="opacity-0 scale-95"
-          x-transition:enter-end="opacity-100 scale-100">
-          <div class="pp-shot">
-            {{if .Featured}}<span class="pp-badge">★ Featured</span>{{end}}
-            {{if .ImageURL}}<img src="{{.ImageURL}}" alt="{{.Title}}">{{else}}project shot{{end}}
+        <article class="pj-card" data-tech="{{joinStrings .TechStack ","}}"
+          x-show="!filter || $el.dataset.tech.split(',').includes(filter)">
+          <div class="pj-shot">
+            <span class="pj-fallback" aria-hidden="true">{{.Title}}</span>
+            {{if .ImageURL}}<img src="{{.ImageURL}}" alt="{{.Title}}" loading="lazy" onerror="this.remove()">{{end}}
           </div>
-          <div class="pp-body">
+          <div class="pj-body">
             <div class="pp-title-row">
-              <div class="pp-name">{{.Title}}</div>
+              <h2 class="pj-title">{{.Title}}{{if .Featured}} <span class="pill pp-badge">Featured</span>{{end}}</h2>
               <span class="pp-year">{{.CreatedAt.Format "2006"}}</span>
             </div>
-            {{if .Description}}<div class="pp-desc">{{.Description}}</div>{{end}}
-            {{if .TechStack}}
-            <div class="pp-tags">
-              {{range .TechStack}}
-              <span class="pp-tag" :class="activeFilter === '{{.}}' ? 'pp-tag-on' : ''" @click="activeFilter = '{{.}}'">{{.}}</span>
-              {{end}}
-            </div>
+            {{with leadLine .Description}}<p class="pj-desc pp-desc">{{.}}</p>{{end}}
+            {{with restLines .Description}}
+            <details class="pp-more">
+              <summary>More details</summary>
+              <div class="pp-rest">{{.}}</div>
+            </details>
             {{end}}
+            {{if .TechStack}}<ul class="chips">{{range .TechStack}}<li>{{.}}</li>{{end}}</ul>{{end}}
             {{if or .LiveURL .GithubURL}}
-            <div class="pp-links">
-              {{if .LiveURL}}<a href="{{.LiveURL}}" target="_blank" rel="noopener noreferrer">Live Demo ↗</a>{{end}}
+            <div class="link-row">
+              {{if .LiveURL}}<a href="{{.LiveURL}}" target="_blank" rel="noopener noreferrer">Live ↗</a>{{end}}
               {{if .GithubURL}}<a href="{{.GithubURL}}" target="_blank" rel="noopener noreferrer">Source ↗</a>{{end}}
             </div>
             {{end}}
           </div>
-        </div>
+        </article>
         {{end}}
-      </div>
-
-      <!-- empty filter result -->
-      <div class="pp-empty"
-        x-show="activeFilter !== '' && [...document.querySelectorAll('.pp-card[data-tech]')].every(el => !el.dataset.tech.split(',').map(t=>t.trim()).includes(activeFilter))"
-        style="display:none;">
-        <p>No projects tagged <span style="color:var(--ink); font-family:var(--font-mono);" x-text="activeFilter"></span>.</p>
-        <button @click="activeFilter = ''">Show all projects</button>
       </div>
     </div>
     {{else}}
-    <div class="pp-empty"><p>No projects yet. Check back soon.</p></div>
+    <p class="muted">No projects yet. Check back soon.</p>
     {{end}}
   </main>
 

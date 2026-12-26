@@ -38,11 +38,11 @@ func NewProjectService(repo repository.ProjectRepository) ProjectService {
 }
 
 func (s *projectService) GetAll() ([]model.Project, error) {
-	return s.repo.FindAll()
+	return normalizeProjects(s.repo.FindAll())
 }
 
 func (s *projectService) GetFeatured() ([]model.Project, error) {
-	return s.repo.FindFeatured()
+	return normalizeProjects(s.repo.FindFeatured())
 }
 
 func (s *projectService) GetByID(id uuid.UUID) (*model.Project, error) {
@@ -89,13 +89,13 @@ func (s *projectService) Count() (int64, error) {
 	return s.repo.Count()
 }
 
-func parseTechStack(raw string) []string {
-	var result []string
-	for _, t := range strings.Split(raw, ",") {
-		t = strings.TrimSpace(t)
-		if t != "" {
-			result = append(result, t)
-		}
+func normalizeProjects(projects []model.Project, err error) ([]model.Project, error) {
+	for i := range projects {
+		projects[i].TechStack = normalizeTechs(projects[i].TechStack)
 	}
-	return result
+	return projects, err
+}
+
+func parseTechStack(raw string) []string {
+	return normalizeTechs(strings.Split(raw, ","))
 }

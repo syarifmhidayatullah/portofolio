@@ -3,6 +3,7 @@ package main
 import (
 	"html/template"
 	"log"
+	"net/http"
 	"strings"
 	"time"
 
@@ -55,21 +56,40 @@ func main() {
 	// Seed admin user
 	seedAdmin(db, cfg)
 
-	// Repositories
-	userRepo := repository.NewUserRepository(db)
-	postRepo := repository.NewPostRepository(db)
-	projectRepo := repository.NewProjectRepository(db)
-	messageRepo := repository.NewMessageRepository(db)
-	profileRepo := repository.NewSiteProfileRepository(db)
-	experienceRepo := repository.NewExperienceRepository(db)
+	r := newRouter(cfg, repos{
+		user:       repository.NewUserRepository(db),
+		post:       repository.NewPostRepository(db),
+		project:    repository.NewProjectRepository(db),
+		message:    repository.NewMessageRepository(db),
+		profile:    repository.NewSiteProfileRepository(db),
+		experience: repository.NewExperienceRepository(db),
+	})
 
+	log.Printf("Server starting on %s", cfg.Port)
+	if err := r.Run(cfg.Port); err != nil {
+		log.Fatalf("server error: %v", err)
+	}
+}
+
+type repos struct {
+	user       repository.UserRepository
+	post       repository.PostRepository
+	project    repository.ProjectRepository
+	message    repository.MessageRepository
+	profile    repository.SiteProfileRepository
+	experience repository.ExperienceRepository
+}
+
+// newRouter wires services, handlers and routes. It takes repositories rather
+// than a DB so tests can run it with in-memory data.
+func newRouter(cfg *config.Config, repo repos) *gin.Engine {
 	// Services
 	emailSvc := service.NewEmailService(cfg)
-	postSvc := service.NewPostService(postRepo)
-	projectSvc := service.NewProjectService(projectRepo)
-	messageSvc := service.NewMessageService(messageRepo, emailSvc)
-	profileSvc := service.NewSiteProfileService(profileRepo)
-	experienceSvc := service.NewExperienceService(experienceRepo)
+	postSvc := service.NewPostService(repo.post)
+	projectSvc := service.NewProjectService(repo.project)
+	messageSvc := service.NewMessageService(repo.message, emailSvc)
+	profileSvc := service.NewSiteProfileService(repo.profile)
+	experienceSvc := service.NewExperienceService(repo.experience)
 
 	// Handlers
 	homeH := handler.NewHomeHandler(postSvc, projectSvc, profileSvc, experienceSvc)
@@ -78,7 +98,7 @@ func main() {
 	projectH := handler.NewProjectHandler(projectSvc)
 	contactH := handler.NewContactHandler(messageSvc)
 
-	adminAuthH := adminHandler.NewAuthHandler(userRepo, cfg)
+	adminAuthH := adminHandler.NewAuthHandler(repo.user, cfg)
 	adminDashH := adminHandler.NewDashboardHandler(postSvc, projectSvc, messageSvc)
 	adminPostH := adminHandler.NewPostHandler(postSvc)
 	adminProjectH := adminHandler.NewProjectHandler(projectSvc)
@@ -87,28 +107,56 @@ func main() {
 
 	// Router
 	r := gin.Default()
+	// Railway's edge sets X-Real-IP to the visitor's address. Don't use
+	// X-Forwarded-For: its first entry may be chosen by the client, which
+	// would let them dodge the rate limits below.
+	r.RemoteIPHeaders = []string{"X-Real-IP"}
 
 	// Templates
-	r.SetHTMLTemplate(loadTemplates())
+	r.SetHTMLTemplate(loadTemplates(cfg.AppURL))
 	r.Static("/static", "./web/static")
+	r.NoRoute(handler.NotFound)
 
 	// Session
 	store := cookie.NewStore([]byte(cfg.SessionSecret))
+	store.Options(sessions.Options{
+		Path:     "/",
+		MaxAge:   7 * 24 * 60 * 60,
+		HttpOnly: true,
+		Secure:   strings.HasPrefix(cfg.AppURL, "https://"),
+		SameSite: http.SameSiteLaxMode,
+	})
 	r.Use(sessions.Sessions("portfolio_sess", store))
 
 	// Public routes
-	r.GET("/", homeH.Index)
-	r.GET("/blog", blogH.List)
-	r.GET("/blog/:slug", blogH.Detail)
-	r.GET("/projects", projectH.List)
-	r.POST("/contact", contactH.Submit)
-	r.GET("/robots.txt", seoH.Robots)
-	r.GET("/sitemap.xml", seoH.Sitemap)
-	r.GET("/feed.xml", seoH.RSS)
+	// (HEAD too: link checkers and uptime monitors use it)
+	public := func(path string, h gin.HandlerFunc) {
+		r.GET(path, h)
+		r.HEAD(path, h)
+	}
+	public("/", homeH.Index)
+	public("/blog", blogH.List)
+	public("/blog/:slug", blogH.Detail)
+	public("/projects", projectH.List)
+	public("/robots.txt", seoH.Robots)
+	public("/sitemap.xml", seoH.Sitemap)
+	public("/feed.xml", seoH.RSS)
+	r.StaticFile("/favicon.ico", "./web/static/img/favicon.ico")
+
+	contactLimit := middleware.NewRateLimiter(5, 10*time.Minute)
+	r.POST("/contact", contactLimit.Limit(func(c *gin.Context, status int) {
+		c.JSON(status, gin.H{"error": "Too many messages. Please try again in a few minutes."})
+	}), contactH.Submit)
 
 	// Admin auth (public)
 	r.GET("/admin/login", adminAuthH.LoginPage)
-	r.POST("/admin/login", adminAuthH.LoginSubmit)
+	loginLimit := middleware.NewRateLimiter(10, 15*time.Minute)
+	r.POST("/admin/login", loginLimit.Limit(func(c *gin.Context, status int) {
+		c.HTML(status, "admin_login.html", gin.H{
+			"title": "Admin Login",
+			"error": "Too many attempts. Please try again in 15 minutes.",
+		})
+	}), adminAuthH.LoginSubmit)
 	r.POST("/admin/logout", adminAuthH.Logout)
 
 	// Admin protected routes
@@ -141,14 +189,29 @@ func main() {
 	adm.POST("/profile/experience/:id", adminProfileH.UpdateExperience)
 	adm.POST("/profile/experience/:id/delete", adminProfileH.DeleteExperience)
 
-	log.Printf("Server starting on %s", cfg.Port)
-	if err := r.Run(cfg.Port); err != nil {
-		log.Fatalf("server error: %v", err)
-	}
+	return r
 }
 
-func loadTemplates() *template.Template {
+func loadTemplates(appURL string) *template.Template {
+	appURL = strings.TrimRight(appURL, "/")
 	funcMap := template.FuncMap{
+		// absURL turns a site path into a full URL (social previews and
+		// canonical links require one). Full URLs pass through unchanged.
+		"absURL": func(s string) string {
+			if strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://") {
+				return s
+			}
+			return appURL + "/" + strings.TrimLeft(s, "/")
+		},
+		// leadLine is the first line of a description; restLines the remainder.
+		"leadLine": func(s string) string {
+			lead, _, _ := strings.Cut(strings.TrimSpace(s), "\n")
+			return strings.TrimSpace(lead)
+		},
+		"restLines": func(s string) string {
+			_, rest, _ := strings.Cut(strings.TrimSpace(s), "\n")
+			return strings.TrimSpace(rest)
+		},
 		"safeHTML": func(s string) template.HTML {
 			return template.HTML(s)
 		},

@@ -8,24 +8,27 @@
 </script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>{{.title}} — Syarif Hidayatullah</title>
+<title>{{if .fullTitle}}{{.fullTitle}}{{else}}{{.title}} — Syarif Hidayatullah{{end}}</title>
 <meta name="description" content="{{if .ogDescription}}{{.ogDescription}}{{else}}Backend engineer and product builder. 11+ years building logistics, marketplace and fintech systems in Go.{{end}}" />
 
 <!-- Open Graph -->
-<meta property="og:title" content="{{.title}} — Syarif Hidayatullah" />
+<meta property="og:title" content="{{if .fullTitle}}{{.fullTitle}}{{else}}{{.title}} — Syarif Hidayatullah{{end}}" />
 <meta property="og:description" content="{{if .ogDescription}}{{.ogDescription}}{{else}}Backend engineer and product builder. 11+ years building logistics, marketplace and fintech systems in Go.{{end}}" />
 <meta property="og:type" content="{{if .ogType}}{{.ogType}}{{else}}website{{end}}" />
-{{if .ogImage}}<meta property="og:image" content="{{.ogImage}}" />{{end}}
-{{if .ogURL}}<meta property="og:url" content="{{.ogURL}}" />{{end}}
+<meta property="og:image" content="{{if .ogImage}}{{absURL .ogImage}}{{else}}{{absURL "/static/img/og.png"}}{{end}}" />
+{{if .path}}<meta property="og:url" content="{{absURL .path}}" />
+<link rel="canonical" href="{{absURL .path}}" />{{end}}
 <meta property="og:site_name" content="Syarif Hidayatullah" />
 <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
 <link rel="alternate" type="application/rss+xml" title="Syarif Hidayatullah — Blog" href="/feed.xml" />
 
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="{{.title}} — Syarif Hidayatullah" />
+<meta name="twitter:title" content="{{if .fullTitle}}{{.fullTitle}}{{else}}{{.title}} — Syarif Hidayatullah{{end}}" />
 <meta name="twitter:description" content="{{if .ogDescription}}{{.ogDescription}}{{else}}Backend engineer and product builder. 11+ years building logistics, marketplace and fintech systems in Go.{{end}}" />
-{{if .ogImage}}<meta name="twitter:image" content="{{.ogImage}}" />{{end}}
+<meta name="twitter:image" content="{{if .ogImage}}{{absURL .ogImage}}{{else}}{{absURL "/static/img/og.png"}}{{end}}" />
+
+{{template "icons"}}
 
 <meta name="theme-color" content="#111110" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#f7f6f2" media="(prefers-color-scheme: light)" />
@@ -37,3 +40,7 @@
 <link rel="stylesheet" href="/static/css/app.css" />
 <script defer src="/static/js/alpine-3.14.9.min.js"></script>
 {{end}}
+
+{{define "icons"}}<link rel="icon" href="/favicon.ico" sizes="32x32" />
+<link rel="icon" type="image/png" href="/static/img/icon-192.png" sizes="192x192" />
+<link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png" />{{end}}

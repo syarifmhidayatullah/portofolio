@@ -25,7 +25,8 @@ func (h *HomeHandler) Index(c *gin.Context) {
 	experiences, _ := h.experienceSvc.GetAll()
 
 	c.HTML(http.StatusOK, "home.html", gin.H{
-		"title":         "Home",
+		"fullTitle":     "Syarif Hidayatullah — Backend Engineer & Product Builder",
+		"path":          "/",
 		"activeNav":     "home",
 		"ogDescription": "Backend engineer and product builder. 11+ years building logistics, marketplace and fintech systems in Go — and small products end to end on the side.",
 		"posts":         posts,

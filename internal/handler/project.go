@@ -18,7 +18,7 @@ func NewProjectHandler(projectSvc service.ProjectService) *ProjectHandler {
 func (h *ProjectHandler) List(c *gin.Context) {
 	projects, err := h.projectSvc.GetAll()
 	if err != nil {
-		c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": err.Error()})
+		serverError(c, err)
 		return
 	}
 
@@ -36,6 +36,7 @@ func (h *ProjectHandler) List(c *gin.Context) {
 
 	c.HTML(http.StatusOK, "projects.html", gin.H{
 		"title":         "Projects",
+		"path":          "/projects",
 		"activeNav":     "projects",
 		"ogDescription": "A collection of things I've built — from production systems to side experiments.",
 		"projects":      projects,

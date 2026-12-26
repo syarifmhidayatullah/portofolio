@@ -1,6 +1,8 @@
 package config
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"log"
 	"os"
@@ -40,7 +42,7 @@ func Load() *Config {
 
 	cfg := &Config{
 		Port:          normalizePort(getEnv("PORT", "8080")),
-		SessionSecret: getEnv("SESSION_SECRET", "super-secret-change-this"),
+		SessionSecret: sessionSecret(),
 
 		EmailDriver:  getEnv("EMAIL_DRIVER", "smtp"),
 		SMTPHost:     getEnv("SMTP_HOST", "smtp.gmail.com"),
@@ -60,6 +62,23 @@ func Load() *Config {
 
 	cfg.DatabaseURL = buildDSN()
 	return cfg
+}
+
+// sessionSecret never falls back to a value that is visible in the source: with
+// a known secret anyone could forge an admin session. If it is unset, use a
+// random one; the only cost is that admins must log in again after a restart.
+func sessionSecret() string {
+	switch s := getEnv("SESSION_SECRET", ""); s {
+	case "", "super-secret-change-this", "change-this-to-a-long-random-string":
+		log.Println("[WARN] SESSION_SECRET is not set to a private value, using a random one for this run")
+		b := make([]byte, 32)
+		if _, err := rand.Read(b); err != nil {
+			log.Fatalf("failed to generate session secret: %v", err)
+		}
+		return hex.EncodeToString(b)
+	default:
+		return s
+	}
 }
 
 func buildDSN() string {
